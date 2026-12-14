@@ -5,6 +5,7 @@
 ![FastAPI](https://img.shields.io/badge/Collector-FastAPI%20%2B%20WebSocket-009688?style=flat-square)
 ![Pytest](https://img.shields.io/badge/Tests-pytest%20100%25-38bdf8?style=flat-square)
 ![Hackathon](https://img.shields.io/badge/QNX%20Global%20Hackathon-Developer%20Tooling-f59e0b?style=flat-square)
+![License: MIT](https://img.shields.io/badge/License-MIT-a78bfa?style=flat-square)
 
 **Real-Time QNX Neutrino 8.0 IPC Latency, Thread-State Telemetry & SLA Deadline Watchdog**  
 Built for the **QNX Global Hackathon** (*Developer Tooling & Host Tools*).
@@ -132,4 +133,12 @@ Measured automatically via `./scripts/stress_test.sh` (see [docs/BENCHMARKS.md](
 | `/export/save` | `POST` | Persist session CSV + JSONL into `sessions/` |
 | `/ws` | `WebSocket` | Real-time push stream for dashboard clients |
 
-Full step-by-step instructions and troubleshooting: [codelab/guide.md](codelab/guide.md).
+## Documentation
+
+| Document | Description |
+| :--- | :--- |
+| [docs/architecture.md](docs/architecture.md) | System architecture, QNX 8.0 boot stack, wire protocol schema, and dataflow resilience |
+| [docs/design.md](docs/design.md) | Engineering decisions (UDP vs TCP, zero-alloc C loop, SLA Watchdog, QEMU/QNX 8.0 findings) |
+| [docs/functionalities.md](docs/functionalities.md) | Complete catalog of agent, collector, dashboard, CLI monitor, and replay features |
+| [docs/BENCHMARKS.md](docs/BENCHMARKS.md) | Automated 100 Hz UDP & real QNX 8.0 QEMU stress benchmark results |
+| [codelab/guide.md](codelab/guide.md) | Step-by-step hands-on setup, build, demo, and troubleshooting guide |
