@@ -25,6 +25,7 @@ typedef struct {
     pid_t pid;
     uint32_t threads;
     uint8_t prio;
+    char policy[8];
     char name[32];
 } proc_summary_t;
 

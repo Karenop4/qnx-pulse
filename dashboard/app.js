@@ -250,21 +250,24 @@
   function renderProcesses(procs) {
     const tbody = $("procs-tbody");
     if (!procs || procs.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="4" class="empty-cell">No process data yet</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="5" class="empty-cell">No process data yet</td></tr>`;
       return;
     }
     const sorted = [...procs].sort((a, b) => (b.threads || 0) - (a.threads || 0));
     tbody.innerHTML = sorted
-      .map(
-        (p) => `
+      .map((p) => {
+        const pol = String(p.policy || "OTHER").toUpperCase();
+        const polCls = pol === "FIFO" ? "policy-fifo" : pol === "RR" ? "policy-rr" : "policy-other";
+        return `
         <tr>
           <td>${p.pid}</td>
           <td>${escapeHtml(String(p.name || "unknown"))}</td>
           <td>${p.threads}</td>
           <td>${p.prio}</td>
+          <td><span class="policy-badge ${polCls}">${escapeHtml(pol)}</span></td>
         </tr>
-      `
-      )
+      `;
+      })
       .join("");
   }
 

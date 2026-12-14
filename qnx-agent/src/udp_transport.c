@@ -95,12 +95,13 @@ ssize_t udp_transport_send_snapshot(udp_transport_t *tx,
         }
         int written = snprintf(
             tx->json_buf + pos, (size_t)rem,
-            "%s{\"pid\":%d,\"name\":\"%s\",\"threads\":%u,\"prio\":%u}",
+            "%s{\"pid\":%d,\"name\":\"%s\",\"threads\":%u,\"prio\":%u,\"policy\":\"%s\"}",
             (i > 0) ? "," : "",
             (int)snap->top_procs[i].pid,
             snap->top_procs[i].name,
             snap->top_procs[i].threads,
-            (unsigned int)snap->top_procs[i].prio
+            (unsigned int)snap->top_procs[i].prio,
+            snap->top_procs[i].policy
         );
         if (written < 0 || written >= rem) {
             break;

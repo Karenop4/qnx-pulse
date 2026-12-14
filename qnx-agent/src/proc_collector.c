@@ -5,6 +5,7 @@
 #include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <sched.h>
 #include <stdio.h>
 #include <string.h>
 #include <sys/procfs.h>
@@ -60,8 +61,17 @@ static void record_thread_state(thread_states_t *st, uint8_t state) {
     }
 }
 
+static const char *policy_to_str(uint8_t policy) {
+    switch (policy) {
+        case SCHED_FIFO:     return "FIFO";
+        case SCHED_RR:       return "RR";
+        case SCHED_SPORADIC: return "SPOR";
+        default:             return "OTHER";
+    }
+}
+
 static void insert_top_proc(system_snapshot_t *snap, pid_t pid, uint32_t threads,
-                            uint8_t prio, const char *name) {
+                            uint8_t prio, uint8_t policy, const char *name) {
     int idx = -1;
     if (snap->top_proc_count < MAX_TOP_PROCS) {
         idx = snap->top_proc_count++;
@@ -80,6 +90,8 @@ static void insert_top_proc(system_snapshot_t *snap, pid_t pid, uint32_t threads
         snap->top_procs[idx].pid = pid;
         snap->top_procs[idx].threads = threads;
         snap->top_procs[idx].prio = prio;
+        snprintf(snap->top_procs[idx].policy, sizeof(snap->top_procs[idx].policy),
+                 "%s", policy_to_str(policy));
         sanitize_proc_name(name, snap->top_procs[idx].name, sizeof(snap->top_procs[idx].name));
     }
 }
@@ -138,6 +150,9 @@ void proc_collector_snapshot(system_snapshot_t *snap) {
             }
 
             uint32_t counted_threads = 0;
+            uint8_t max_prio = pinfo.priority;
+            uint8_t top_policy = SCHED_OTHER;
+            int has_policy = 0;
             procfs_status tstatus;
             memset(&tstatus, 0, sizeof(tstatus));
             tstatus.tid = 1;
@@ -146,13 +161,20 @@ void proc_collector_snapshot(system_snapshot_t *snap) {
                     break;
                 }
                 record_thread_state(&snap->states, tstatus.state);
+                if (!has_policy || tstatus.priority > max_prio) {
+                    max_prio = tstatus.priority;
+                    top_policy = tstatus.policy;
+                    has_policy = 1;
+                } else if (tstatus.priority == max_prio && tstatus.policy == SCHED_FIFO) {
+                    top_policy = SCHED_FIFO;
+                }
                 counted_threads++;
                 snap->thread_count++;
                 tstatus.tid++;
             }
 
             uint32_t proc_threads = counted_threads > 0 ? counted_threads : pinfo.num_threads;
-            insert_top_proc(snap, pinfo.pid, proc_threads, pinfo.priority, pname);
+            insert_top_proc(snap, pinfo.pid, proc_threads, max_prio, top_policy, pname);
         }
 
         /* Guaranteed close on all paths to prevent FD leaks */

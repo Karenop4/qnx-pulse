@@ -7,6 +7,7 @@ class ProcessEntry(BaseModel):
     name: str
     threads: int = 0
     prio: int = 0
+    policy: str = "OTHER"
 
 
 class TelemetryPacket(BaseModel):

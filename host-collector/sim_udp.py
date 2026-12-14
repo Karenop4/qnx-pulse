@@ -57,14 +57,14 @@ def build_packet(seq: int, start_mono: float, spike_prob: float) -> dict:
         "free_mem_kb": 445000 + random.randint(-1200, 1200),
         "threads_by_state": states,
         "top_processes": [
-            {"pid": 1, "name": "procnto-smp-instr", "threads": 16, "prio": 10},
-            {"pid": 8, "name": "io-sock", "threads": 37, "prio": 10},
-            {"pid": 5, "name": "random", "threads": 4, "prio": 10},
-            {"pid": 6, "name": "devc-ser8250", "threads": 3, "prio": 10},
-            {"pid": 7, "name": "pci-server", "threads": 3, "prio": 10},
-            {"pid": 2, "name": "pipe", "threads": 3, "prio": 10},
-            {"pid": 65546, "name": "qnx-pulse-agent", "threads": 2, "prio": 10},
-            {"pid": 4, "name": "slogger2", "threads": 1, "prio": 10},
+            {"pid": 1, "name": "procnto-smp-instr", "threads": 16, "prio": 255, "policy": "FIFO"},
+            {"pid": 8, "name": "io-sock", "threads": 37, "prio": 21, "policy": "RR"},
+            {"pid": 5, "name": "random", "threads": 4, "prio": 10, "policy": "RR"},
+            {"pid": 6, "name": "devc-ser8250", "threads": 3, "prio": 24, "policy": "FIFO"},
+            {"pid": 7, "name": "pci-server", "threads": 3, "prio": 21, "policy": "RR"},
+            {"pid": 2, "name": "pipe", "threads": 3, "prio": 10, "policy": "RR"},
+            {"pid": 65546, "name": "qnx-pulse-agent", "threads": 2, "prio": 10, "policy": "RR"},
+            {"pid": 4, "name": "slogger2", "threads": 1, "prio": 10, "policy": "RR"},
         ],
     }
 

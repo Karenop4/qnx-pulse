@@ -1,9 +1,18 @@
 # QNX-Pulse
 
+![QNX Neutrino 8.0](https://img.shields.io/badge/QNX%20Neutrino-8.0%20x86__64-0078D4?style=flat-square)
+![C11 Zero-Alloc](https://img.shields.io/badge/C%20Agent-23.6%20KB%20Zero--Alloc-22c55e?style=flat-square)
+![FastAPI](https://img.shields.io/badge/Collector-FastAPI%20%2B%20WebSocket-009688?style=flat-square)
+![Pytest](https://img.shields.io/badge/Tests-pytest%20100%25-38bdf8?style=flat-square)
+![Hackathon](https://img.shields.io/badge/QNX%20Global%20Hackathon-Developer%20Tooling-f59e0b?style=flat-square)
+
 **Real-Time QNX Neutrino 8.0 IPC Latency, Thread-State Telemetry & SLA Deadline Watchdog**  
 Built for the **QNX Global Hackathon** (*Developer Tooling & Host Tools*).
 
-QNX-Pulse pairs a **23.6 KB, zero-allocation native C telemetry agent** running inside **QNX Neutrino 8.0 (`x86_64`)** with a layered **FastAPI async UDP collector**, an **RTOS SLA/Deadline Watchdog**, **CSV/JSONL post-mortem exporter**, and a zero-dependency **real-time WebSocket dashboard**.
+QNX-Pulse pairs a **23.6 KB, zero-allocation native C telemetry agent** running inside **QNX Neutrino 8.0 (`x86_64`)** with a layered **FastAPI async UDP collector**, an **RTOS SLA/Deadline Watchdog**, **CSV/JSONL post-mortem exporter**, an **htop-style CLI monitor (`cli_top.py`)**, and a zero-dependency **real-time WebSocket dashboard**.
+
+<!-- Save your live screenshot at docs/assets/dashboard-live.png -->
+![QNX-Pulse Real-Time Dashboard](docs/assets/dashboard-live.png)
 
 ---
 
@@ -59,7 +68,17 @@ Press `Ctrl-C` (clean signal shutdown) and re-run with the integrated RTOS stres
 qnx-pulse-agent 10.0.2.2 9876 250 --stress 6
 ```
 
-*(Optional)* Run without QEMU using the simulator: `./scripts/start_sim.sh`.
+*(Optional — No QEMU Required for Judges)* Replay a real captured QNX 8.0 session ([samples/qnx8_stress_capture.jsonl](samples/qnx8_stress_capture.jsonl), 20 baseline + 35 `--stress 6` packets) directly into the live collector & dashboard:
+```bash
+./scripts/replay_demo.sh
+```
+
+*(Optional — Terminal htop-Style View)* Watch live KPIs, sparkline, thread states, RTOS scheduling policies (`FIFO`/`RR`), and SLA alerts in your terminal:
+```bash
+./host-collector/cli_top.py
+```
+
+*(Optional — Synthetic Generator)* Run the UDP simulator without QEMU: `./scripts/start_sim.sh`.
 
 ---
 

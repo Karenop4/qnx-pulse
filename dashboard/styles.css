@@ -339,6 +339,19 @@ td { font-family: var(--mono); }
 .diag-value { font-size: 1.02rem; font-weight: 600; font-family: var(--mono); }
 .mono { font-family: var(--mono); }
 
+.policy-badge {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 5px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  border: 1px solid var(--panel-border);
+}
+.policy-fifo { color: #fcd34d; border-color: rgba(245, 158, 11, 0.45); background: rgba(245, 158, 11, 0.14); }
+.policy-rr { color: #7dd3fc; border-color: rgba(56, 189, 248, 0.45); background: rgba(56, 189, 248, 0.14); }
+.policy-other { color: var(--muted); background: rgba(255, 255, 255, 0.04); }
+
 .toast {
   position: fixed;
   bottom: 20px;
