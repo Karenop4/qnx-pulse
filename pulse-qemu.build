@@ -1,0 +1,155 @@
+[-optional]
+[+keeplinked]
+[image=0x2000000]
+[virtual=x86_64,bios +compress] boot = {
+    startup-x86 -v -D 8250..115200
+    PATH=/proc/boot:/sbin:/bin:/usr/bin:/usr/sbin LD_LIBRARY_PATH=/proc/boot:/lib:/usr/lib:/lib/dll:/lib/dll/pci procnto-smp-instr
+}
+
+[+script] startup-script = {
+    SYSNAME=nto
+    TERM=qansi
+    PATH=/proc/boot:/sbin:/bin:/usr/bin:/usr/sbin
+    LD_LIBRARY_PATH=/proc/boot:/lib:/usr/lib:/lib/dll:/lib/dll/pci
+
+    procmgr_symlink ../../proc/boot/ldqnx-64.so.2 /usr/lib/ldqnx-64.so.2
+
+    display_msg "=== QNX-Pulse QEMU Boot ==="
+
+    pipe
+    kpipe -w1
+    slogger2
+    random
+    waitfor /dev/random 3
+
+    display_msg "Starting serial ser1..."
+    devc-ser8250 -e -b115200
+    waitfor /dev/ser1 3
+
+    display_msg "Starting PCI server..."
+    PCI_HW_MODULE=/lib/dll/pci/pci_hw-Intel_x86.so
+    PCI_SLOG_MODULE=/lib/dll/pci/pci_slog2.so
+    PCI_BKWD_COMPAT_MODULE=/lib/dll/pci/pci_bkwd_compat.so
+    pci-server --aspace-enable --config=/etc/system/config/pci/pci_server.cfg
+    waitfor /dev/pci 3
+
+    display_msg "Starting network (io-sock + em)..."
+    io-sock -m phy -m pci -d em
+    waitfor /dev/socket 5
+
+    display_msg "Configuring network interface em0..."
+    if_up -p em0 -r 5
+    ksh /proc/boot/net-init.sh
+
+    display_msg "Starting ksh on /dev/ser1..."
+    reopen /dev/ser1
+    [+session] ksh &
+}
+
+[type=link] /tmp=/dev/shmem
+[type=link] /var/run=/dev/shmem
+[type=link] /var/db=/dev/shmem
+
+[uid=0 gid=0]
+ldqnx-64.so.2=ldqnx-64.so.2
+/lib/libc.so=libc.so
+/lib/libm.so=libm.so
+/lib/libgcc_s.so=libgcc_s.so
+/lib/libsecpol.so=libsecpol.so
+/lib/libfsnotify.so=libfsnotify.so
+/lib/libsocket.so=libsocket.so
+/lib/libjail.so=libjail.so
+/lib/libpci.so=libpci.so
+/lib/libslog2.so=libslog2.so
+/lib/libslog2parse.so=libslog2parse.so
+/lib/libregex.so=libregex.so
+/lib/libqh.so=libqh.so
+/usr/lib/libqcrypto.so=libqcrypto.so
+/usr/lib/libcrypto.so=libcrypto.so
+/lib/dll/qcrypto-openssl-3.so=qcrypto-openssl-3.so
+/usr/lib/libz.so=libz.so
+
+[uid=0 gid=0 perms=0644] /etc/qcrypto.conf = {
+openssl-3     tags=*
+}
+
+[uid=0 gid=0 perms=0755] /proc/boot/net-init.sh = {
+#!/bin/ksh
+dhcpcd -bqq 2>/dev/null
+sleep 2
+if ! ifconfig em0 2>/dev/null | grep -q "inet "; then
+    echo "Configuring static QEMU user-net IP 10.0.2.15/24 -> gw 10.0.2.2"
+    ifconfig em0 10.0.2.15 netmask 255.255.255.0 up
+    route add default 10.0.2.2 >/dev/null 2>&1
+fi
+ifconfig em0
+}
+/usr/lib/libedit.so=libedit.so
+/usr/lib/libexpat.so=libexpat.so
+/usr/lib/libfdt.so=libfdt.so
+/usr/lib/librpc.so.2=librpc.so.2
+/usr/lib/libxo.so.0=libxo.so.0
+
+# PCI server & modules
+/etc/system/config/pci/pci_server.cfg = {
+[buscfg]
+BRIDGE_BUS_MASTER_ENABLE=true
+
+[envars]
+PCI_HW_MODULE=/lib/dll/pci/pci_hw-Intel_x86.so
+}
+/lib/dll/pci/pci_hw-Intel_x86.so=pci/pci_hw-Intel_x86.so
+/lib/dll/pci/pci_bkwd_compat.so=pci/pci_bkwd_compat.so
+/lib/dll/pci/pci_cap-0x01.so=pci/pci_cap-0x01.so
+/lib/dll/pci/pci_cap-0x05.so=pci/pci_cap-0x05.so
+/lib/dll/pci/pci_cap-0x10.so=pci/pci_cap-0x10.so
+/lib/dll/pci/pci_cap-0x11.so=pci/pci_cap-0x11.so
+/lib/dll/pci/pci_server-buscfg-generic.so=pci/pci_server-buscfg-generic.so
+/lib/dll/pci/pci_server-buscfg2-generic.so=pci/pci_server-buscfg2-generic.so
+/lib/dll/pci/pci_server-enable_features.so=pci/pci_server-enable_features.so
+/lib/dll/pci/pci_server-event_handler.so=pci/pci_server-event_handler.so
+/lib/dll/pci/pci_server-namespace.so=pci/pci_server-namespace.so
+/lib/dll/pci/pci_slog2.so=pci/pci_slog2.so
+/sbin/pci-server=pci-server
+
+# Network stack & drivers
+/lib/dll/mods-phy.so=mods-phy.so
+/lib/dll/mods-pci.so=mods-pci.so
+/lib/dll/devs-em.so=devs-em.so
+
+/sbin/devc-ser8250=devc-ser8250
+/usr/sbin/random=random
+/sbin/io-sock=io-sock
+/sbin/dhcpcd=dhcpcd
+/sbin/dhcpcd-run-hooks=${QNX_TARGET}/sbin/dhcpcd-run-hooks
+/sbin/dhcpcd-hooks/20-resolv.conf=${QNX_TARGET}/sbin/dhcpcd-hooks/20-resolv.conf
+/sbin/ifconfig=ifconfig
+/sbin/route=route
+[uid=0 gid=0 perms=4755] /sbin/ping=ping
+/usr/sbin/if_up=if_up
+/usr/bin/sockstat=sockstat
+
+/etc/dhcpcd.conf=${QNX_TARGET}/etc/dhcpcd.conf
+/etc/hosts=${QNX_TARGET}/etc/hosts
+/etc/netconfig=${QNX_TARGET}/etc/netconfig
+/etc/protocols=${QNX_TARGET}/etc/protocols
+/etc/services=${QNX_TARGET}/etc/services
+
+# Shell & system utilities
+/bin/ksh=ksh
+/bin/pidin=pidin
+/bin/slogger2=slogger2
+/bin/slog2info=slog2info
+/bin/waitfor=waitfor
+/sbin/pipe=pipe
+/bin/kpipe=kpipe
+/usr/bin/toybox=toybox
+[type=link] /bin/sleep=/usr/bin/toybox
+[type=link] /bin/grep=/usr/bin/toybox
+[type=link] /bin/ls=/usr/bin/toybox
+[type=link] /bin/cat=/usr/bin/toybox
+[type=link] /bin/uname=/usr/bin/toybox
+[type=link] /bin/ps=/usr/bin/toybox
+
+# QNX-Pulse telemetry agent
+[uid=0 gid=0 perms=0755] /usr/bin/qnx-pulse-agent=/home/karenop/qnx-pulse/qnx-agent/qnx-pulse-agent

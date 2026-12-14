@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QNX-Pulse | Real-Time QNX 8.0 Telemetry &amp; SLA Watchdog</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-pulse"></div>
+        <div>
+          <h1>QNX-Pulse</h1>
+          <p class="subtitle">QNX Neutrino 8.0 Real-Time IPC Telemetry &amp; Deadline Watchdog</p>
+        </div>
+      </div>
+
+      <div class="status-group">
+        <span id="source-badge" class="pill pill-muted">SOURCE: --</span>
+        <span id="host-badge" class="pill pill-muted">HOST: --</span>
+        <span id="stress-badge" class="pill pill-muted" style="display:none;">STRESS: 0T</span>
+        <span id="udp-badge" class="pill pill-waiting">UDP: WAITING</span>
+        <span id="ws-badge" class="pill pill-muted">WS: CONNECTING</span>
+      </div>
+    </header>
+
+    <section id="watchdog-bar" class="watchdog-bar watchdog-nominal">
+      <div class="watchdog-status">
+        <span class="watchdog-dot"></span>
+        <div>
+          <strong id="watchdog-title">SLA / DEADLINE WATCHDOG: NOMINAL</strong>
+          <span id="watchdog-summary" class="watchdog-sub">0 deadline misses · 0 jitter breaches · 0 IPC contentions</span>
+        </div>
+      </div>
+
+      <div class="watchdog-controls">
+        <label class="ctrl-field">
+          <span>Deadline (µs)</span>
+          <input id="input-deadline" type="number" min="10" step="10" value="500" />
+        </label>
+        <label class="ctrl-field">
+          <span>Jitter (µs)</span>
+          <input id="input-jitter" type="number" min="10" step="10" value="200" />
+        </label>
+        <button id="apply-watchdog-btn" class="btn-primary" type="button">Apply SLA</button>
+        <a class="btn-ghost" href="/export/csv" download>Export CSV</a>
+        <a class="btn-ghost" href="/export/jsonl" download>JSONL</a>
+        <button id="save-session-btn" class="btn-ghost" type="button">Save Session</button>
+      </div>
+    </section>
+
+    <section class="kpi-grid">
+      <article class="kpi-card">
+        <div class="kpi-label">IPC RTT (LIVE)</div>
+        <div class="kpi-value" id="kpi-rtt">--<span class="unit">µs</span></div>
+        <div class="kpi-meta" id="kpi-rtt-range">Min -- / Max -- µs</div>
+      </article>
+
+      <article class="kpi-card">
+        <div class="kpi-label">P50 LATENCY</div>
+        <div class="kpi-value accent-cyan" id="kpi-p50">--<span class="unit">µs</span></div>
+        <div class="kpi-meta" id="kpi-window">Window: 0 / 200 samples</div>
+      </article>
+
+      <article class="kpi-card">
+        <div class="kpi-label">P99 LATENCY</div>
+        <div class="kpi-value accent-amber" id="kpi-p99">--<span class="unit">µs</span></div>
+        <div class="kpi-meta" id="kpi-mean">Mean: -- µs | P95: -- µs</div>
+      </article>
+
+      <article class="kpi-card">
+        <div class="kpi-label">IPC JITTER</div>
+        <div class="kpi-value accent-purple" id="kpi-jitter">--<span class="unit">µs</span></div>
+        <div class="kpi-meta" id="kpi-seq">Seq: -- | Loss: 0 (0.00%)</div>
+      </article>
+    </section>
+
+    <main class="main-grid">
+      <section class="panel chart-panel">
+        <div class="panel-header">
+          <div>
+            <h2>IPC Round-Trip Latency</h2>
+            <p class="panel-sub">QNX Neutrino MsgSend / MsgReceive / MsgReply (µs)</p>
+          </div>
+          <div class="chart-controls">
+            <span class="legend-item"><i class="dot dot-rtt"></i>RTT</span>
+            <span class="legend-item"><i class="dot dot-p50"></i>P50</span>
+            <span class="legend-item"><i class="dot dot-p99"></i>P99</span>
+            <span class="legend-item"><i class="dot dot-sla"></i>SLA</span>
+            <button id="pause-btn" class="btn-ghost" type="button">Pause</button>
+          </div>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="latency-chart"></canvas>
+        </div>
+      </section>
+
+      <section class="panel states-panel">
+        <div class="panel-header">
+          <div>
+            <h2>Thread States</h2>
+            <p class="panel-sub" id="threads-summary">0 processes · 0 threads</p>
+          </div>
+          <span class="pill pill-subtle" id="mem-badge">Free RAM: -- MB</span>
+        </div>
+        <div id="thread-states-list" class="states-list">
+          <div class="empty-hint">Waiting for QNX telemetry packets on UDP :9876…</div>
+        </div>
+      </section>
+    </main>
+
+    <section class="panel anomaly-panel">
+      <div class="panel-header">
+        <div>
+          <h2>RTOS Anomaly &amp; Deadline Miss Log</h2>
+          <p class="panel-sub">Real-time SLA breaches, jitter spikes, and SEND/REPLY IPC contention alerts</p>
+        </div>
+        <span class="pill pill-subtle" id="session-rows-badge">Session: 0 rows</span>
+      </div>
+      <div id="anomaly-list" class="anomaly-list">
+        <div class="empty-hint">No deadline misses or anomalies detected.</div>
+      </div>
+    </section>
+
+    <section class="bottom-grid">
+      <section class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>Top QNX Processes</h2>
+            <p class="panel-sub">Live snapshot from /proc (DCMD_PROC_INFO + DCMD_PROC_TIDSTATUS)</p>
+          </div>
+          <span class="pill pill-subtle" id="conns-badge">ChanConns: -- · FDConns: --</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>PID</th>
+                <th>Process</th>
+                <th>Threads</th>
+                <th>Base Prio</th>
+              </tr>
+            </thead>
+            <tbody id="procs-tbody">
+              <tr><td colspan="4" class="empty-cell">No process data yet</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-header">
+          <div>
+            <h2>UDP Link Diagnostics</h2>
+            <p class="panel-sub">Sequence integrity &amp; transport health</p>
+          </div>
+        </div>
+        <div class="diag-grid">
+          <div class="diag-item">
+            <span class="diag-label">Packets Received</span>
+            <span class="diag-value" id="diag-rx">0</span>
+          </div>
+          <div class="diag-item">
+            <span class="diag-label">Packets Lost</span>
+            <span class="diag-value" id="diag-lost">0</span>
+          </div>
+          <div class="diag-item">
+            <span class="diag-label">Out of Order</span>
+            <span class="diag-value" id="diag-ooo">0</span>
+          </div>
+          <div class="diag-item">
+            <span class="diag-label">Loss Rate</span>
+            <span class="diag-value" id="diag-loss-pct">0.00%</span>
+          </div>
+          <div class="diag-item">
+            <span class="diag-label">Last Sequence</span>
+            <span class="diag-value" id="diag-seq">--</span>
+          </div>
+          <div class="diag-item">
+            <span class="diag-label">Last Packet Age</span>
+            <span class="diag-value" id="diag-age">--</span>
+          </div>
+          <div class="diag-item diag-wide">
+            <span class="diag-label">Remote Endpoint</span>
+            <span class="diag-value mono" id="diag-remote">--</span>
+          </div>
+        </div>
+      </section>
+    </section>
+  </div>
+
+  <div id="toast" class="toast" aria-live="polite"></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>

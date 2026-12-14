@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+host-collector/.venv/
+.venv/
+
+# C / QNX build artifacts
+qnx-agent/src/*.o
+qnx-agent/qnx-pulse-agent
+*.o
+
+# Large generated QNX images & symbols (rebuild in 1 command via ./scripts/build_qnx_image.sh)
+pulse-disk.img
+pulse-qemu.ifs
+pulse_part.img
+*.sym
+
+# Exported telemetry sessions & local logs
+sessions/*.csv
+sessions/*.jsonl
+*.log
+.DS_Store
