@@ -19,6 +19,11 @@ QNX-Pulse pairs a **23.6 KB, zero-allocation native C telemetry agent** running 
 
 ## Architecture
 
+![QNX-Pulse Architecture](docs/assets/architecture.png)
+
+<details>
+<summary>View ASCII Architecture Diagram</summary>
+
 ```
 +---------------------------------------------------+     Non-blocking UDP JSON (:9876)     +-----------------------------------------------+
 |         QNX Neutrino 8.0 (QEMU x86_64)            |  ==================================>  |        Host Collector (FastAPI / Python)      |
@@ -40,6 +45,8 @@ QNX-Pulse pairs a **23.6 KB, zero-allocation native C telemetry agent** running 
                                                                                             |  - Thread states, processes & CSV/JSONL export|
                                                                                             +-----------------------------------------------+
 ```
+
+</details>
 
 ---
 

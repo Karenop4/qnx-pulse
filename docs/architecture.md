@@ -6,6 +6,11 @@ QNX-Pulse is a split-plane real-time observability tool designed for **QNX Neutr
 
 ## 1. High-Level System Diagram
 
+![QNX-Pulse Architecture](assets/architecture.png)
+
+<details>
+<summary>ASCII Architecture Diagram</summary>
+
 ```
 +-------------------------------------------------------------+
 |                 TARGET: QNX Neutrino 8.0                    |
@@ -58,6 +63,8 @@ QNX-Pulse is a split-plane real-time observability tool designed for **QNX Neutr
 |  +-----------------------------+  +----------------------+  |
 +-------------------------------------------------------------+
 ```
+
+</details>
 
 ---
 
